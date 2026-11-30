@@ -11,6 +11,32 @@ Guidance for coding agents working in `mail-mcp`.
 - Entry point: `src/main.rs`
 - Main server implementation: `src/server.rs`
 
+## Non-negotiables
+
+1. **Verify before you claim.** Never report work as complete, fixed, or passing
+   without having run the check and read its output. The minimum gate is
+   `cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`, and
+   `cargo test`.
+2. **Change surgically.** Every changed line must trace to the request.
+3. **Ask instead of assuming.** If the request has multiple readings, stop and
+   name them before implementing.
+4. **Never open a PR** without working through
+   [`.agents/rules/contribution-discipline.md`](.agents/rules/contribution-discipline.md),
+   including human review of the complete diff.
+
+## Rule Index
+
+Detailed rules live in [`.agents/rules/`](.agents/rules/); load the one whose
+trigger matches your task. Skills live in
+[`.agents/skills/`](.agents/skills/) (`.claude/skills` links to them).
+
+| Rule file                                                              | Load when                                                      |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [working-agreement.md](.agents/rules/working-agreement.md)             | Starting any implementation, refactor, or bugfix               |
+| [contribution-discipline.md](.agents/rules/contribution-discipline.md) | About to commit, open a PR, or asked to "contribute"           |
+| [pixi-environments.md](.agents/rules/pixi-environments.md)             | Running `okf`, adding a pixi package, or editing `pixi.toml`   |
+| [troubleshooting.md](.agents/rules/troubleshooting.md)                 | A documented command fails or behaves unexpectedly             |
+
 ## Cursor/Copilot Rules
 
 No repository-specific Cursor or Copilot instruction files were found:
@@ -78,8 +104,9 @@ Do not skip clippy or tests for code changes.
 Project knowledge lives in an OKF v0.3 bundle in `knowledge/` (`index.md`, `log.md`, concepts).
 The `okf` CLI comes from `okf-agent-memory`, managed by pixi (`pixi.toml`, `pixi.lock`).
 
-- Run it through pixi from repo root, passing the bundle path: `pixi run okf search "<query>" knowledge`
-- Validate after editing the bundle: `pixi run okf validate knowledge`
+- Run it through pixi from repo root, where the bundle path defaults to `knowledge`: `pixi run okf search "<query>"`
+- Validate after editing the bundle: `pixi run okf validate --strict --drift`
+- See the `okf-memory` skill (`.agents/skills/okf-memory/`) for the full workflow.
 - Create or update concepts with `okf create` / `okf update` / `okf relate` rather than hand-editing, so bookkeeping stays consistent.
 - Record only what the code and git history do not already say.
 - Commit `pixi.lock` with any change to `pixi.toml`.
