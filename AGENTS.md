@@ -23,6 +23,12 @@ Guidance for coding agents working in `mail-mcp`.
 4. **Never open a PR** without working through
    [`.agents/rules/contribution-discipline.md`](.agents/rules/contribution-discipline.md),
    including human review of the complete diff.
+5. **Consult project memory before editing governed code.** Run
+   `pixi run okf search --for-path <file>` before the first edit in a subsystem.
+   A `governance: hold` hit means stop and confirm with the user; a
+   `governance: constraint` hit lists invariants the change must keep. Record
+   durable decisions through the `okf-memory` skill, never by hand-writing
+   concept files.
 
 ## Rule Index
 
