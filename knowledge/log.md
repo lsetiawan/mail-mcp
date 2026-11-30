@@ -1,4 +1,6 @@
 ## 2026-11-30
+* **Relate** [2026-11-30T19:14:59Z]: Linked `decisions/fork-identity.md` to `decisions/release-and-distribution.md` (Release artifacts and installers the fork URLs refer to).
+* **Creation** [2026-11-30T19:14:59Z]: Documented concept `decisions/fork-identity.md` (This repo is a fork; fork-owned URLs point at lsetiawan/mail-mcp).
 * **Relate** [2026-11-30T18:36:35Z]: Linked `decisions/release-and-distribution.md` to `decisions/stdio-default-transport.md` (Docker and npm distribution keep stdio as the default transport).
 * **Update** [2026-11-30T18:36:29Z]: Updated concept `decisions/release-and-distribution.md`.
 * **Relate** [2026-11-30T18:22:39Z]: Linked `decisions/oauth2-host-managed-access-token.md` to `decisions/tls-only-and-bounded-output.md` (Secrets in tokens must never be logged or returned).

@@ -37,7 +37,7 @@ FROM scratch
 
 # Document the purpose of the image
 LABEL org.opencontainers.image.description="Secure email MCP server over stdio — IMAP, SMTP, EWS and Microsoft Graph with OAuth2 and multi-account support"
-LABEL org.opencontainers.image.source="https://github.com/tecnologicachile/mail-mcp"
+LABEL org.opencontainers.image.source="https://github.com/lsetiawan/mail-mcp"
 
 # Copy CA certificates from the builder stage
 # Required for TLS connections to IMAP/SMTP servers

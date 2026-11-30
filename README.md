@@ -5,9 +5,9 @@
     IMAP + SMTP + EWS + Microsoft Graph API — built in Rust
   </p>
   <p align="center">
-    <a href="https://github.com/tecnologicachile/mail-mcp/releases"><img src="https://img.shields.io/github/v/release/tecnologicachile/mail-mcp?label=release" alt="Release"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/tecnologicachile/mail-mcp" alt="License"></a>
-    <a href="https://github.com/tecnologicachile/mail-mcp/stargazers"><img src="https://img.shields.io/github/stars/tecnologicachile/mail-mcp?style=social" alt="Stars"></a>
+    <a href="https://github.com/lsetiawan/mail-mcp/releases"><img src="https://img.shields.io/github/v/release/lsetiawan/mail-mcp?label=release" alt="Release"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/lsetiawan/mail-mcp" alt="License"></a>
+    <a href="https://github.com/lsetiawan/mail-mcp/stargazers"><img src="https://img.shields.io/github/stars/lsetiawan/mail-mcp?style=social" alt="Stars"></a>
   </p>
 </p>
 
@@ -565,7 +565,7 @@ start a NEW session in the project (not `--continue`).
 Copy and paste this prompt into Claude Code and it will install, compile, and configure everything for you:
 
 ```
-Install and configure the mail-mcp MCP server from https://github.com/tecnologicachile/mail-mcp
+Install and configure the mail-mcp MCP server from https://github.com/lsetiawan/mail-mcp
 
 1. Clone the repo, build with cargo build --release
 2. Add the MCP server to .claude.json with the binary path
@@ -593,7 +593,7 @@ Install a prebuilt binary:
 brew install tecnologicachile/tap/mail-mcp
 
 # macOS and Linux (shell installer)
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/tecnologicachile/mail-mcp/releases/latest/download/mail-mcp-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/lsetiawan/mail-mcp/releases/latest/download/mail-mcp-installer.sh | sh
 ```
 
 The shell and PowerShell installers also install `mail-mcp-update`, which
@@ -602,13 +602,13 @@ updates an existing install to the latest release. With Homebrew, use
 
 ```powershell
 # Windows
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/tecnologicachile/mail-mcp/releases/latest/download/mail-mcp-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/lsetiawan/mail-mcp/releases/latest/download/mail-mcp-installer.ps1 | iex"
 ```
 
 Or build from source:
 
 ```bash
-git clone https://github.com/tecnologicachile/mail-mcp.git
+git clone https://github.com/lsetiawan/mail-mcp.git
 cd mail-mcp
 cargo build --release
 ```
@@ -1055,7 +1055,7 @@ the `publish-npm` job in `release.yml`.
 
 ## Contributing
 
-Contributions welcome! Check out the [issues](https://github.com/tecnologicachile/mail-mcp/issues) for good first issues.
+Contributions welcome! Check out the [issues](https://github.com/lsetiawan/mail-mcp/issues) for good first issues.
 
 If mail-mcp is useful to you, a ⭐ on the repo helps others discover it.
 

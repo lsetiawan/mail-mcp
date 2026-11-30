@@ -118,7 +118,7 @@ async fn serve(file: config_file::ConfigFile) -> Result<(), cli::CliFailure> {
 /// skips the call.
 async fn check_for_updates() -> Option<String> {
     let current = env!("CARGO_PKG_VERSION");
-    let url = "https://api.github.com/repos/tecnologicachile/mail-mcp/releases/latest";
+    let url = "https://api.github.com/repos/lsetiawan/mail-mcp/releases/latest";
 
     let result = tokio::time::timeout(std::time::Duration::from_secs(2), async {
         let client = reqwest::Client::new();
@@ -138,7 +138,7 @@ async fn check_for_updates() -> Option<String> {
         if latest != current && latest > current {
             Some(format!(
                 "\n\nUpdate available: v{current} -> {latest_tag}. \
-                 See https://github.com/tecnologicachile/mail-mcp/releases/tag/{latest_tag}"
+                 See https://github.com/lsetiawan/mail-mcp/releases/tag/{latest_tag}"
             ))
         } else {
             None

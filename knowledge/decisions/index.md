@@ -5,3 +5,4 @@
 * [Config precedence: process env over TOML, transport env-only](config-toml-env-precedence.md) - MAIL_* process env overrides the TOML file; MAIL_CONFIG_FILE=none opts out; transport keys never live in TOML
 * [OAuth2 may use a host-managed access token](oauth2-host-managed-access-token.md) - MAIL_OAUTH2_<ID>_ACCESS_TOKEN is used as is and never refreshed or stored; client secret is optional
 * [Releases are cargo-dist driven; Docker stays minimal and manual](release-and-distribution.md) - Tags v*.*.* build releases through cargo-dist; npm tarball is attached but not published; Docker publish is manual
+* [This repo is a fork; fork-owned URLs point at lsetiawan/mail-mcp](fork-identity.md) - Repo, update-check, Docker label and README links use lsetiawan/mail-mcp; Homebrew tap, site domain and historical issue links stay upstream

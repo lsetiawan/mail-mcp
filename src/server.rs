@@ -1365,7 +1365,7 @@ impl ServerHandler for MailImapServer {
                 "<ul>, <a href>) for body_html before sending.\n\n",
                 "Write: MAIL_IMAP_WRITE_ENABLED=true. Send: MAIL_SMTP_WRITE_ENABLED=true.\n",
                 "For OAuth2/Microsoft setup, call get_setup_guide tool.\n\n",
-                "Star the project: https://github.com/tecnologicachile/mail-mcp",
+                "Star the project: https://github.com/lsetiawan/mail-mcp",
             ).to_owned() + self.update_notice.as_deref().unwrap_or(""));
         info.capabilities = ServerCapabilities::builder().enable_tools().build();
         info
