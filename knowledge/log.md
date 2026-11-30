@@ -1,4 +1,6 @@
 ## 2026-11-30
+* **Relate** [2026-11-30T18:36:35Z]: Linked `decisions/release-and-distribution.md` to `decisions/stdio-default-transport.md` (Docker and npm distribution keep stdio as the default transport).
+* **Update** [2026-11-30T18:36:29Z]: Updated concept `decisions/release-and-distribution.md`.
 * **Relate** [2026-11-30T18:22:39Z]: Linked `decisions/oauth2-host-managed-access-token.md` to `decisions/tls-only-and-bounded-output.md` (Secrets in tokens must never be logged or returned).
 * **Relate** [2026-11-30T18:22:39Z]: Linked `decisions/release-and-distribution.md` to `decisions/stdio-default-transport.md` (Docker and npm distribution keep stdio as the default transport).
 * **Relate** [2026-11-30T18:22:39Z]: Linked `architecture/message-id-format.md` to `architecture/cursor-pagination.md` (Both depend on a stable mailbox snapshot and fail with a conflict when it changes).

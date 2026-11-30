@@ -76,6 +76,15 @@ silently into file-backed configuration. See
 [configuration precedence](advanced-configuration.md#configuration-sources-and-precedence)
 and [guided account management](account-setup.md#guided-setup-with-toml).
 
+### Legacy `.env` Discovery
+
+Unless a TOML file is selected, the server loads `MAIL_*` settings from a
+`.env` file found in the working directory or any parent. A `.env` planted in
+a directory you start the server from can redirect an account's host and
+capture its credentials. Start the server only from directories you trust, or
+set `MAIL_DOTENV=false` (process environment only) and pass settings through
+the environment or a TOML file.
+
 ### Environment Variables
 
 ```bash

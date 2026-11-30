@@ -134,7 +134,7 @@ export MAIL_IMAP_DEFAULT_PASS="$GREENMAIL_PASS"
 export MAIL_IMAP_WRITE_ENABLED="true"
 
 run_inspector() {
-  npx --yes @modelcontextprotocol/inspector "$SERVER_BIN" --cli "$@"
+  npx --yes @modelcontextprotocol/inspector@2.17.0 "$SERVER_BIN" --cli "$@"
 }
 
 expect_failure_with_text() {

@@ -1,6 +1,6 @@
 # Build Stage 1: Planner
 # NOTE: the codebase uses edition-2024 let-chains and std File::try_lock, which require Rust >= 1.89.
-FROM lukemathwalker/cargo-chef:latest-rust-1.90-alpine AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-1.90-alpine@sha256:33b90ca28ffcd8b6141ae3ef9c50119cee68708bcd55eeedda73eb2b6944ba73 AS chef
 # Install build dependencies
 RUN apk add --no-cache musl-dev
 WORKDIR /app
