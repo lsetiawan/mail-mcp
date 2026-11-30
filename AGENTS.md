@@ -73,6 +73,17 @@ Before finalizing changes, run:
 
 Do not skip clippy or tests for code changes.
 
+## Agent Memory (OKF)
+
+Project knowledge lives in an OKF v0.3 bundle in `knowledge/` (`index.md`, `log.md`, concepts).
+The `okf` CLI comes from `okf-agent-memory`, managed by pixi (`pixi.toml`, `pixi.lock`).
+
+- Run it through pixi from repo root, passing the bundle path: `pixi run okf search "<query>" knowledge`
+- Validate after editing the bundle: `pixi run okf validate knowledge`
+- Create or update concepts with `okf create` / `okf update` / `okf relate` rather than hand-editing, so bookkeeping stays consistent.
+- Record only what the code and git history do not already say.
+- Commit `pixi.lock` with any change to `pixi.toml`.
+
 ## Docker
 
 The repository includes a minimal multi-stage Dockerfile for running the MCP server.
