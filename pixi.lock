@@ -1,0 +1,26 @@
+version: 7
+platforms:
+- name: osx-arm64
+  virtual-packages:
+  - __unix=0=0
+  - __osx=13.0
+  - __archspec=0=m1
+environments:
+  default:
+    channels:
+    - url: https://conda.anaconda.org/conda-forge/
+    packages:
+      osx-arm64:
+      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/okf-agent-memory-0.9.1-h61bdcc0_0.conda
+packages:
+- conda: https://conda.anaconda.org/conda-forge/osx-arm64/okf-agent-memory-0.9.1-h61bdcc0_0.conda
+  sha256: 4d6c9420e430d6151bee69f4aff3738ac7422d1e34a58265e4b4d7b416814807
+  md5: 3c8bd33cc01b7c048d54c50b4d1938b3
+  depends:
+  - __osx >=13.0
+  - __osx >=11.0
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 3153683
+  timestamp: 1795948378654

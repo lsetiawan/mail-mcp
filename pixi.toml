@@ -1,0 +1,10 @@
+[workspace]
+channels = ["conda-forge"]
+name = "mail-mcp"
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+okf-agent-memory = ">=0.9.1,<0.10"
