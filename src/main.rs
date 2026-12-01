@@ -116,6 +116,19 @@ async fn serve(file: config_file::ConfigFile) -> Result<(), cli::CliFailure> {
 /// Check GitHub for newer releases. Returns a notice string if an update is available.
 /// Times out after 2 seconds to avoid blocking startup. `MAIL_UPDATE_CHECK=false`
 /// skips the call.
+/// True when `latest` is a strictly higher dotted numeric version than
+/// `current`. Compares each component as a number, so `0.10.0` > `0.9.0`.
+/// Non-numeric or pre-release suffixes make the check conservative (false).
+fn is_newer_version(latest: &str, current: &str) -> bool {
+    fn parts(v: &str) -> Option<Vec<u64>> {
+        v.split('.').map(|p| p.parse().ok()).collect()
+    }
+    match (parts(latest), parts(current)) {
+        (Some(l), Some(c)) => l > c,
+        _ => false,
+    }
+}
+
 async fn check_for_updates() -> Option<String> {
     let current = env!("CARGO_PKG_VERSION");
     let url = "https://api.github.com/repos/lsetiawan/mail-mcp/releases/latest";
@@ -135,7 +148,7 @@ async fn check_for_updates() -> Option<String> {
         let body: serde_json::Value = resp.json().await.ok()?;
         let latest_tag = body["tag_name"].as_str()?;
         let latest = latest_tag.trim_start_matches('v');
-        if latest != current && latest > current {
+        if is_newer_version(latest, current) {
             Some(format!(
                 "\n\nUpdate available: v{current} -> {latest_tag}. \
                  See https://github.com/lsetiawan/mail-mcp/releases/tag/{latest_tag}"
@@ -207,6 +220,16 @@ fn caps_target(rust_log: Option<&str>, target: &str, levels: &[&str]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::is_newer_version;
+
+    #[test]
+    fn version_compare_is_numeric() {
+        assert!(is_newer_version("0.10.0", "0.9.0"));
+        assert!(!is_newer_version("0.9.0", "0.10.0"));
+        assert!(!is_newer_version("0.9.0", "0.9.0"));
+        assert!(!is_newer_version("1.0.0-rc1", "0.9.0"));
+    }
+
     use super::{caps_target, log_filter};
 
     fn caps_rmcp(rust_log: Option<&str>) -> bool {

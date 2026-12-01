@@ -5222,18 +5222,14 @@ struct BulkParsed {
 ///
 /// All message IDs must belong to the same account, mailbox, and uidvalidity.
 fn parse_bulk_message_ids(account_id: &str, message_ids: &[String]) -> AppResult<BulkParsed> {
-    let mut mailbox: Option<String> = None;
-    let mut uidvalidity: Option<u32> = None;
+    let mut first: Option<(String, u32)> = None;
     let mut uids = Vec::with_capacity(message_ids.len());
 
     for raw_id in message_ids {
         let msg_id = parse_and_validate_message_id(account_id, raw_id)?;
-        match (&mailbox, &uidvalidity) {
-            (None, None) => {
-                mailbox = Some(msg_id.mailbox.clone());
-                uidvalidity = Some(msg_id.uidvalidity);
-            }
-            (Some(m), Some(uv)) => {
+        match &first {
+            None => first = Some((msg_id.mailbox.clone(), msg_id.uidvalidity)),
+            Some((m, uv)) => {
                 if *m != msg_id.mailbox {
                     return Err(AppError::InvalidInput(
                         "all message_ids must be from the same mailbox".to_owned(),
@@ -5245,14 +5241,15 @@ fn parse_bulk_message_ids(account_id: &str, message_ids: &[String]) -> AppResult
                     ));
                 }
             }
-            _ => unreachable!(),
         }
         uids.push(msg_id.uid);
     }
 
+    let (mailbox, uidvalidity) =
+        first.ok_or_else(|| AppError::InvalidInput("message_ids must not be empty".to_owned()))?;
     Ok(BulkParsed {
-        mailbox: mailbox.unwrap(),
-        uidvalidity: uidvalidity.unwrap(),
+        mailbox,
+        uidvalidity,
         uids,
     })
 }

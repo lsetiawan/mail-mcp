@@ -215,7 +215,9 @@ pub struct ExtractedAttachment {
 ///
 /// # Errors
 ///
-/// - `Internal` if `mailparse` fails or an attachment body cannot be decoded
+/// - `Internal` if `mailparse` fails to parse the message
+///
+/// Attachment parts whose body cannot be decoded are skipped.
 pub fn collect_attachments(raw: &[u8]) -> AppResult<Vec<ExtractedAttachment>> {
     let parsed = mailparse::parse_mail(raw)
         .map_err(|e| AppError::Internal(format!("failed to parse RFC822 message: {e}")))?;
@@ -240,9 +242,11 @@ fn walk_attachment_parts(
         let is_attachment = disp.disposition == DispositionType::Attachment || filename.is_some();
 
         if is_attachment {
-            let bytes = part
-                .get_body_raw()
-                .map_err(|e| AppError::Internal(format!("failed decoding attachment body: {e}")))?;
+            // A part that cannot be decoded is skipped so one corrupt
+            // attachment does not hide the others.
+            let Ok(bytes) = part.get_body_raw() else {
+                return Ok(());
+            };
             out.push(ExtractedAttachment {
                 filename,
                 content_type: ctype,

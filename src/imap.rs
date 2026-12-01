@@ -364,6 +364,17 @@ pub async fn list_all_mailboxes(
         .and_then(|r| r.map_err(|e| AppError::Internal(format!("LIST stream failed: {e}"))))
 }
 
+/// Map an EXAMINE/SELECT failure: a server NO/BAD reply means the mailbox is
+/// missing or inaccessible; anything else (I/O, connection loss) is not.
+fn mailbox_open_error(verb: &str, mailbox: &str, error: &async_imap::error::Error) -> AppError {
+    match error {
+        async_imap::error::Error::No(_) | async_imap::error::Error::Bad(_) => {
+            AppError::NotFound(format!("cannot {verb} mailbox '{mailbox}': {error}"))
+        }
+        _ => AppError::Internal(format!("{verb} failed for mailbox '{mailbox}': {error}")),
+    }
+}
+
 /// Select mailbox in read-only mode
 ///
 /// Uses `EXAMINE` command to fetch mailbox state without marking messages
@@ -376,9 +387,7 @@ pub async fn select_mailbox_readonly(
     let selected = timeout(socket_timeout(server), session.examine(mailbox))
         .await
         .map_err(|_| AppError::Timeout(format!("EXAMINE timed out for mailbox '{mailbox}'")))
-        .and_then(|r| {
-            r.map_err(|e| AppError::NotFound(format!("cannot examine mailbox '{mailbox}': {e}")))
-        })?;
+        .and_then(|r| r.map_err(|e| mailbox_open_error("examine", mailbox, &e)))?;
     selected
         .uid_validity
         .ok_or_else(|| AppError::Internal("mailbox missing UIDVALIDITY".to_owned()))
@@ -396,9 +405,7 @@ pub async fn select_mailbox_readwrite(
     let selected = timeout(socket_timeout(server), session.select(mailbox))
         .await
         .map_err(|_| AppError::Timeout(format!("SELECT timed out for mailbox '{mailbox}'")))
-        .and_then(|r| {
-            r.map_err(|e| AppError::NotFound(format!("cannot select mailbox '{mailbox}': {e}")))
-        })?;
+        .and_then(|r| r.map_err(|e| mailbox_open_error("select", mailbox, &e)))?;
     selected
         .uid_validity
         .ok_or_else(|| AppError::Internal("mailbox missing UIDVALIDITY".to_owned()))

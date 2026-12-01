@@ -380,10 +380,12 @@ fn build_message(comp: &EmailComposition, keep_bcc: bool) -> AppResult<Message> 
     } else {
         let mut mixed = MultiPart::mixed().multipart(body_part);
         for att in &comp.attachments {
-            let ct: ContentType = att
-                .content_type
-                .parse()
-                .unwrap_or(ContentType::parse("application/octet-stream").unwrap());
+            let ct: ContentType = match att.content_type.parse() {
+                Ok(ct) => ct,
+                Err(_) => ContentType::parse("application/octet-stream").map_err(|e| {
+                    AppError::Internal(format!("invalid fallback content type: {e}"))
+                })?,
+            };
             mixed = mixed.singlepart(
                 lettre::message::Attachment::new(att.filename.clone())
                     .body(att.content.clone(), ct),

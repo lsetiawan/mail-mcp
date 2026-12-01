@@ -1,3 +1,6 @@
+## 2026-12-01
+* **Update** [2026-12-01T21:48:17Z]: Updated concept `bugs/known-gaps-from-code-review.md`. — Mark fixed items
+
 ## 2026-11-30
 * **Relate** [2026-11-30T19:33:22Z]: Linked `bugs/known-gaps-from-code-review.md` to `decisions/tls-only-and-bounded-output.md` (Several gaps are deviations from these rules).
 * **Relate** [2026-11-30T19:33:22Z]: Linked `bugs/known-gaps-from-code-review.md` to `architecture/mcp-tools-and-handlers.md` (Gaps found while reviewing the handlers).
