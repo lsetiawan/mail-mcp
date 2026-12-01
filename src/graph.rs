@@ -275,7 +275,6 @@ async fn upload_attachment_inline(
         .post(&url)
         .bearer_auth(access_token)
         .json(&body)
-        .timeout(std::time::Duration::from_secs(30))
         .send()
         .await
         .map_err(|e| {
@@ -327,7 +326,6 @@ async fn upload_attachment_via_session(
         .post(&session_url)
         .bearer_auth(access_token)
         .json(&session_request)
-        .timeout(std::time::Duration::from_secs(30))
         .send()
         .await
         .map_err(|e| {
@@ -366,7 +364,6 @@ async fn upload_attachment_via_session(
             .header("Content-Length", chunk.len().to_string())
             .header("Content-Range", range_header)
             .body(chunk)
-            .timeout(std::time::Duration::from_secs(120))
             .send()
             .await
             .map_err(|e| {
@@ -422,7 +419,30 @@ pub struct GraphEmailParams {
     pub save_to_sent: bool,
 }
 
+/// HTTP client whose request timeout is the one configured for this token
+/// manager (`MAIL_IMAP_SOCKET_TIMEOUT_MS`).
+fn http_client(token_manager: &TokenManager) -> AppResult<reqwest::Client> {
+    reqwest::Client::builder()
+        .timeout(token_manager.http_timeout())
+        .build()
+        .map_err(|e| AppError::Internal(format!("failed to build HTTP client: {e}")))
+}
+
+/// Whether the attachments are too big to inline in one `sendMail` request
+/// (Graph caps a request at about 4 MB, and base64 text counts in full).
+fn needs_draft_upload(attachments: &[GraphEmailAttachment]) -> bool {
+    attachments
+        .iter()
+        .map(|a| a.content_base64.len())
+        .sum::<usize>()
+        >= ATTACHMENT_INLINE_MAX_BYTES
+}
+
 /// Send an email using the Microsoft Graph API.
+///
+/// Attachments totalling 3 MiB or more are sent through a draft (large ones
+/// use upload sessions) instead of `sendMail`; the copy then always lands in
+/// Sent Items, whatever `save_to_sent` says.
 ///
 /// When `in_reply_to` is provided, attempts the reply flow:
 ///   1. Search for the original message by `internetMessageId`
@@ -444,7 +464,7 @@ pub async fn send_email(
     params: &GraphEmailParams,
 ) -> AppResult<()> {
     let access_token = token_manager.get_access_token(account_id).await?;
-    let client = reqwest::Client::new();
+    let client = http_client(token_manager)?;
 
     // If in_reply_to is provided, try the reply flow for proper threading
     if let Some(ref irt) = params.in_reply_to {
@@ -460,6 +480,11 @@ pub async fn send_email(
             in_reply_to = %irt,
             "Graph: original message not found; sending without thread reply"
         );
+    }
+
+    if needs_draft_upload(&params.attachments) {
+        let draft_id = create_plain_draft(&client, &access_token, params).await?;
+        return post_send(&client, &access_token, &draft_id).await;
     }
 
     send_via_sendmail(&client, &access_token, params).await
@@ -501,7 +526,6 @@ async fn send_via_sendmail(
         .post(format!("{GRAPH_API_BASE}/me/sendMail"))
         .bearer_auth(access_token)
         .json(&request_body)
-        .timeout(std::time::Duration::from_secs(30))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph API request failed: {e}")))?;
@@ -536,7 +560,6 @@ async fn find_message_by_internet_id(
     let response = client
         .get(&url)
         .bearer_auth(access_token)
-        .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph search request failed: {e}")))?;
@@ -600,7 +623,6 @@ async fn create_reply_draft(
         .bearer_auth(access_token)
         .header("Content-Type", "application/json")
         .body("{}")
-        .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph createReply failed: {e}")))?;
@@ -643,7 +665,6 @@ async fn create_reply_draft(
         .patch(&patch_url)
         .bearer_auth(access_token)
         .json(&patch_body)
-        .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph PATCH draft failed: {e}")))?;
@@ -675,7 +696,6 @@ async fn post_send(client: &reqwest::Client, access_token: &str, draft_id: &str)
         .post(&send_url)
         .bearer_auth(access_token)
         .header("Content-Length", "0")
-        .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph send draft failed: {e}")))?;
@@ -707,7 +727,7 @@ pub async fn create_draft(
     params: &GraphEmailParams,
 ) -> AppResult<String> {
     let access_token = token_manager.get_access_token(account_id).await?;
-    let client = reqwest::Client::new();
+    let client = http_client(token_manager)?;
 
     if let Some(ref irt) = params.in_reply_to
         && let Some(original) = find_message_by_internet_id(&client, &access_token, irt).await?
@@ -715,6 +735,16 @@ pub async fn create_draft(
         return create_reply_draft(&client, &access_token, &original, params).await;
     }
 
+    create_plain_draft(&client, &access_token, params).await
+}
+
+/// Create an unthreaded draft in Drafts and upload its attachments; a failed
+/// upload deletes the half-built draft.
+async fn create_plain_draft(
+    client: &reqwest::Client,
+    access_token: &str,
+    params: &GraphEmailParams,
+) -> AppResult<String> {
     let (content_type, content) = resolve_body(&params.body_html, &params.body_text);
     let message = GraphMessage {
         subject: params.subject.clone(),
@@ -732,9 +762,8 @@ pub async fn create_draft(
 
     let response = client
         .post(format!("{GRAPH_API_BASE}/me/messages"))
-        .bearer_auth(&access_token)
+        .bearer_auth(access_token)
         .json(&message)
-        .timeout(std::time::Duration::from_secs(30))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph create draft failed: {e}")))?;
@@ -745,9 +774,8 @@ pub async fn create_draft(
         .map_err(|e| AppError::Internal(format!("Failed to parse create draft response: {e}")))?;
 
     for att in &params.attachments {
-        if let Err(error) = upload_attachment_to_draft(&client, &access_token, &draft.id, att).await
-        {
-            if let Err(cleanup) = delete_by_id(&client, &access_token, &draft.id).await {
+        if let Err(error) = upload_attachment_to_draft(client, access_token, &draft.id, att).await {
+            if let Err(cleanup) = delete_by_id(client, access_token, &draft.id).await {
                 warn!("Graph: failed to remove incomplete draft: {cleanup}");
             }
             return Err(error);
@@ -759,14 +787,13 @@ pub async fn create_draft(
 /// Whether the message `id` is a draft. Unknown ids are `NotFound`.
 pub async fn is_draft(token_manager: &TokenManager, account_id: &str, id: &str) -> AppResult<bool> {
     let access_token = token_manager.get_access_token(account_id).await?;
-    let client = reqwest::Client::new();
+    let client = http_client(token_manager)?;
     let response = client
         .get(format!(
             "{GRAPH_API_BASE}/me/messages/{}?$select=isDraft",
             urlencoding::encode(id)
         ))
         .bearer_auth(&access_token)
-        .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph get message failed: {e}")))?;
@@ -781,7 +808,7 @@ pub async fn is_draft(token_manager: &TokenManager, account_id: &str, id: &str) 
 /// Send the draft `id`; Graph files it in Sent Items.
 pub async fn send_draft(token_manager: &TokenManager, account_id: &str, id: &str) -> AppResult<()> {
     let access_token = token_manager.get_access_token(account_id).await?;
-    let client = reqwest::Client::new();
+    let client = http_client(token_manager)?;
     post_send(&client, &access_token, &urlencoding::encode(id)).await
 }
 
@@ -792,7 +819,7 @@ pub async fn delete_message(
     id: &str,
 ) -> AppResult<()> {
     let access_token = token_manager.get_access_token(account_id).await?;
-    let client = reqwest::Client::new();
+    let client = http_client(token_manager)?;
     delete_by_id(&client, &access_token, id).await
 }
 
@@ -803,7 +830,7 @@ pub async fn list_drafts(
     top: usize,
 ) -> AppResult<Vec<GraphDraftSummary>> {
     let access_token = token_manager.get_access_token(account_id).await?;
-    let client = reqwest::Client::new();
+    let client = http_client(token_manager)?;
     let response = client
         .get(format!(
             "{GRAPH_API_BASE}/me/mailFolders/drafts/messages?$top={top}\
@@ -811,7 +838,6 @@ pub async fn list_drafts(
              &$orderby=createdDateTime%20desc"
         ))
         .bearer_auth(&access_token)
-        .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph list drafts failed: {e}")))?;
@@ -846,7 +872,6 @@ async fn delete_by_id(client: &reqwest::Client, access_token: &str, id: &str) ->
             urlencoding::encode(id)
         ))
         .bearer_auth(access_token)
-        .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("Graph delete message failed: {e}")))?;
@@ -958,6 +983,21 @@ mod tests {
     /// The inline-vs-session threshold must match the Microsoft Graph
     /// documented limit (3 MB raw). Hard-codes the constant so a future
     /// edit doesn't silently shift the boundary into an invalid range.
+    #[test]
+    fn large_attachments_go_through_a_draft() {
+        let att = |len: usize| GraphEmailAttachment {
+            filename: "a.bin".to_owned(),
+            content_type: "application/octet-stream".to_owned(),
+            content_base64: "A".repeat(len),
+        };
+        assert!(!needs_draft_upload(&[]));
+        assert!(!needs_draft_upload(&[att(1024)]));
+        assert!(needs_draft_upload(&[att(ATTACHMENT_INLINE_MAX_BYTES)]));
+        // Several small attachments add up past the request cap.
+        let half = ATTACHMENT_INLINE_MAX_BYTES / 2 + 1;
+        assert!(needs_draft_upload(&[att(half), att(half)]));
+    }
+
     #[test]
     #[allow(clippy::assertions_on_constants)] // intentional compile-time-value guards
     fn attachment_inline_threshold_matches_graph_spec() {

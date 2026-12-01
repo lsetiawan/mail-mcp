@@ -12,7 +12,7 @@ Found by read-only review on 2026-11-30. Items marked **confirmed** were checked
 ## Deviations from AGENTS.md
 
 - **fixed** `unwrap()` in production: `src/smtp.rs` attachment content-type fallback parses a constant (cannot fail) and `src/server.rs` `parse_bulk_message_ids` unwraps `mailbox` and `uidvalidity` (now returns `InvalidInput` instead).
-- **fixed** hardcoded timeouts: OAuth2 refresh and EWS requests now use the configured `MAIL_IMAP_SOCKET_TIMEOUT_MS` via `TokenManager::with_http_timeout` (default 300 s, was 30 s). The 1 s retry backoff is intentional and unchanged. Graph (`src/graph.rs`) still has fixed 15/30/120 s timeouts and is **open**.
+- **fixed** hardcoded timeouts: OAuth2 refresh and EWS requests now use the configured `MAIL_IMAP_SOCKET_TIMEOUT_MS` via `TokenManager::with_http_timeout` (default 300 s, was 30 s). The 1 s retry backoff is intentional and unchanged. Graph (`src/graph.rs`) now builds its client with the same timeout (its fixed 15/30/120 s values are gone).
 - **fixed** attachment extraction is not failure-tolerant: an undecodable part now gets skipped in `collect_attachments` instead of aborting (`src/mime.rs`).
 
 ## Behavior that can surprise callers
@@ -25,7 +25,7 @@ Found by read-only review on 2026-11-30. Items marked **confirmed** were checked
 - **fixed** `scripts/test-greenmail-mcp-inspector.sh` ran `target/debug/mail-imap-mcp-rs`, a binary name from before the rename; now `target/debug/mail-mcp`.
 - **fixed** `CursorStore::update_offset` skipped the expiry check; it now purges expired cursors first.
 - **fixed** OAuth2 refresh had no single-flight; `get_access_token` now serializes refreshes behind a lock and rechecks the cache.
-- **partly fixed** the Graph OData filter is now quote-escaped and percent-encoded. EWS item ids are already XML-escaped; EWS folder ids are interpolated raw but only after matching known distinguished names or a caller id (not checked). Graph sendMail still inlines every attachment regardless of size (open).
+- **partly fixed** the Graph OData filter is now quote-escaped and percent-encoded. EWS item ids are already XML-escaped; EWS folder ids are interpolated raw but only after matching known distinguished names or a caller id (not checked). `send_email` in `src/graph.rs` now sends attachments totalling 3 MiB or more through a draft with upload sessions instead of inlining them in `sendMail` (that path always saves to Sent Items).
 - **fixed** stale `uid_copy` doc comment and the `src/server.rs` header tool count.
 - **fixed** Graph `handle_response` now maps 404 to `NotFound`.
 - **partly fixed** an empty `account_id` is now rejected by `MessageId::parse`. A colon in `account_id` is still absorbed into the mailbox, but `validate_account_id` forbids colons in configured ids.
