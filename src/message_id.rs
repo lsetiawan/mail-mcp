@@ -82,6 +82,7 @@ impl MessageId {
 
         let account_id = parts
             .get(1)
+            .filter(|id| !id.is_empty())
             .ok_or_else(|| AppError::invalid("missing account_id"))?
             .to_string();
         let mailbox = parts[2..].join(":");

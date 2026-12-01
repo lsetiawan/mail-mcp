@@ -134,6 +134,12 @@ pub struct TokenManager {
     kind: &'static str,
     /// HTTP client for token requests (reused across refreshes)
     http: reqwest::Client,
+    /// Timeout for token requests and, via [`TokenManager::http_timeout`],
+    /// for the EWS requests made with these tokens
+    http_timeout: Duration,
+    /// Serializes refreshes so concurrent callers share one refresh (a
+    /// rotating refresh token must not be redeemed twice)
+    refresh_lock: Arc<Mutex<()>>,
 }
 
 impl TokenManager {
@@ -169,7 +175,21 @@ impl TokenManager {
             store,
             kind,
             http: reqwest::Client::new(),
+            http_timeout: Duration::from_secs(30),
+            refresh_lock: Arc::new(Mutex::new(())),
         }
+    }
+
+    /// Use `timeout` for token requests (default 30 s). Servers pass the
+    /// configured socket timeout.
+    pub fn with_http_timeout(mut self, timeout: Duration) -> Self {
+        self.http_timeout = timeout;
+        self
+    }
+
+    /// Timeout for HTTP requests made on behalf of this manager.
+    pub fn http_timeout(&self) -> Duration {
+        self.http_timeout
     }
 
     /// Check whether an account has OAuth2 configured.
@@ -200,13 +220,15 @@ impl TokenManager {
         }
 
         // Check cache first
-        {
-            let cache = self.cache.lock().await;
-            if let Some(cached) = cache.get(account_id)
-                && cached.is_valid()
-            {
-                return Ok(cached.access_token.clone());
-            }
+        if let Some(token) = self.cached_token(account_id).await {
+            return Ok(token);
+        }
+
+        // Single flight: whoever holds the lock refreshes; the others find
+        // the fresh token in the cache once they get it.
+        let _refreshing = self.refresh_lock.lock().await;
+        if let Some(token) = self.cached_token(account_id).await {
+            return Ok(token);
         }
 
         let oauth2_config = self.configs.get(account_id).ok_or_else(|| {
@@ -233,6 +255,14 @@ impl TokenManager {
                     })
             }
         }
+    }
+
+    async fn cached_token(&self, account_id: &str) -> Option<String> {
+        let cache = self.cache.lock().await;
+        cache
+            .get(account_id)
+            .filter(|cached| cached.is_valid())
+            .map(|cached| cached.access_token.clone())
     }
 
     /// Perform a refresh_token grant and cache the result.
@@ -268,7 +298,7 @@ impl TokenManager {
             .http
             .post(config.provider.token_url())
             .form(&params)
-            .timeout(Duration::from_secs(30))
+            .timeout(self.http_timeout)
             .send()
             .await
             .map_err(|e| AppError::Internal(format!("OAuth2 token request failed: {e}")))?;

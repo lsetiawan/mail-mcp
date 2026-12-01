@@ -524,9 +524,13 @@ async fn find_message_by_internet_id(
         .trim_start_matches('<')
         .trim_end_matches('>');
 
+    // OData string literals escape a single quote by doubling it; the value
+    // is then percent-encoded so `&`, `#` or `+` cannot alter the query.
+    let filter = format!("internetMessageId eq '<{}>'", clean_id.replace('\'', "''"));
     let url = format!(
-        "{}/me/messages?$filter=internetMessageId eq '<{}>'&$select=id&$top=1",
-        GRAPH_API_BASE, clean_id
+        "{}/me/messages?$filter={}&$select=id&$top=1",
+        GRAPH_API_BASE,
+        urlencoding::encode(&filter)
     );
 
     let response = client
@@ -882,6 +886,10 @@ async fn handle_response(response: reqwest::Response) -> AppResult<()> {
         if status.as_u16() == 401 || status.as_u16() == 403 {
             Err(AppError::AuthFailed(format!(
                 "Graph API authentication failed ({status}): {body}"
+            )))
+        } else if status.as_u16() == 404 {
+            Err(AppError::NotFound(format!(
+                "Graph API resource not found ({status}): {body}"
             )))
         } else {
             Err(AppError::Internal(format!(

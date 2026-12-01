@@ -93,6 +93,7 @@ impl CursorStore {
     /// Moves cursor forward in search results. Refreshes expiration.
     /// Silently ignores missing cursors.
     pub fn update_offset(&mut self, cursor: &str, offset: usize) {
+        self.cleanup();
         if let Some(entry) = self.entries.get_mut(cursor) {
             entry.offset = offset;
             entry.expires_at = Instant::now() + self.ttl;
@@ -183,6 +184,16 @@ mod tests {
         assert_eq!(loaded.offset, 3);
 
         store.delete(&id);
+        assert!(store.get(&id).is_none());
+    }
+
+    /// Tests that an expired cursor cannot be revived by `update_offset`.
+    #[test]
+    fn update_offset_does_not_revive_expired_cursor() {
+        let mut store = CursorStore::new(1, 10);
+        let id = store.create(cursor_entry(Instant::now()));
+        thread::sleep(Duration::from_millis(1100));
+        store.update_offset(&id, 3);
         assert!(store.get(&id).is_none());
     }
 

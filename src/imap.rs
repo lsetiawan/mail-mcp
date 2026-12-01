@@ -807,8 +807,7 @@ pub async fn uid_store(
 
 /// Copy message to another mailbox
 ///
-/// Runs `UID COPY` to duplicate the message. Returns the new UID on success
-/// (currently not captured due to protocol limitations).
+/// Runs `UID COPY` to duplicate the message. The new UID is not returned.
 pub async fn uid_copy(
     server: &ServerConfig,
     session: &mut ImapSession,

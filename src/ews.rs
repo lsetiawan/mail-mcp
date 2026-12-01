@@ -13,8 +13,6 @@
 //! MAIL_EWS_<SEGMENT>_REFRESH_TOKEN=<token>
 //! ```
 
-use std::time::Duration;
-
 use crate::errors::{AppError, AppResult};
 use crate::oauth2::TokenManager;
 
@@ -94,7 +92,7 @@ async fn ews_request(
         .header("Content-Type", "text/xml")
         .bearer_auth(&access_token)
         .body(envelope)
-        .timeout(Duration::from_secs(30))
+        .timeout(token_manager.http_timeout())
         .send()
         .await
         .map_err(|e| AppError::Internal(format!("EWS request failed: {e}")))?;

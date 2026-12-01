@@ -334,7 +334,8 @@ pub struct GetAttachmentInput {
     /// is omitted.
     pub filename: Option<String>,
     /// Directory to save the attachment into. Overrides the server default
-    /// (`MAIL_ATTACHMENT_DOWNLOAD_DIR`, else the system temp dir).
+    /// (`MAIL_ATTACHMENT_DOWNLOAD_DIR`, else the system temp dir). Must be an
+    /// absolute path without `..`.
     pub output_dir: Option<String>,
     /// Also return the raw bytes as base64 in the response, but only if the
     /// attachment is at most `max_inline_bytes`. Off by default to protect the

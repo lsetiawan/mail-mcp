@@ -1,12 +1,12 @@
 //! MCP server implementation with tool handlers
 //!
-//! Implements the `ServerHandler` trait and registers 19 MCP tools. Handles
+//! Implements the `ServerHandler` trait and registers the MCP tools. Handles
 //! input validation, business logic orchestration, and response formatting.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use chrono::{Duration as ChronoDuration, NaiveDate, Utc};
@@ -82,6 +82,7 @@ impl MailImapServer {
     /// Initializes cursor store with configured TTL and max entries.
     pub fn new(config: ServerConfig, update_notice: Option<String>) -> Self {
         let cursor_store = CursorStore::new(config.cursor_ttl_seconds, config.cursor_max_entries);
+        let http_timeout = Duration::from_millis(config.socket_timeout_ms);
         let token_store = config
             .oauth2_token_store
             .clone()
@@ -89,29 +90,38 @@ impl MailImapServer {
         let token_manager = if config.oauth2_accounts.is_empty() {
             None
         } else {
-            Some(Arc::new(crate::oauth2::TokenManager::new(
-                config.oauth2_accounts.clone(),
-                "oauth2",
-                token_store.clone(),
-            )))
+            Some(Arc::new(
+                crate::oauth2::TokenManager::new(
+                    config.oauth2_accounts.clone(),
+                    "oauth2",
+                    token_store.clone(),
+                )
+                .with_http_timeout(http_timeout),
+            ))
         };
         let graph_token_manager = if config.graph_oauth2_accounts.is_empty() {
             None
         } else {
-            Some(Arc::new(crate::oauth2::TokenManager::new(
-                config.graph_oauth2_accounts.clone(),
-                "graph",
-                token_store.clone(),
-            )))
+            Some(Arc::new(
+                crate::oauth2::TokenManager::new(
+                    config.graph_oauth2_accounts.clone(),
+                    "graph",
+                    token_store.clone(),
+                )
+                .with_http_timeout(http_timeout),
+            ))
         };
         let ews_token_manager = if config.ews_oauth2_accounts.is_empty() {
             None
         } else {
-            Some(Arc::new(crate::oauth2::TokenManager::new(
-                config.ews_oauth2_accounts.clone(),
-                "ews",
-                token_store,
-            )))
+            Some(Arc::new(
+                crate::oauth2::TokenManager::new(
+                    config.ews_oauth2_accounts.clone(),
+                    "ews",
+                    token_store,
+                )
+                .with_http_timeout(http_timeout),
+            ))
         };
         Self {
             config: Arc::new(config),
@@ -2316,6 +2326,9 @@ impl MailImapServer {
             )));
         };
 
+        if let Some(requested) = input.output_dir.as_deref() {
+            validate_output_dir(requested)?;
+        }
         let dir = input
             .output_dir
             .clone()
@@ -5254,6 +5267,26 @@ fn parse_bulk_message_ids(account_id: &str, message_ids: &[String]) -> AppResult
     })
 }
 
+/// Reject a caller-supplied attachment directory that is relative (it would
+/// resolve against the server's working directory) or climbs with `..`.
+fn validate_output_dir(dir: &str) -> AppResult<()> {
+    let path = Path::new(dir);
+    if !path.is_absolute() {
+        return Err(AppError::InvalidInput(
+            "output_dir must be an absolute path".to_owned(),
+        ));
+    }
+    if path
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(AppError::InvalidInput(
+            "output_dir must not contain '..'".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 /// Keep at most `max` mailboxes, reporting the full count and whether any
 /// were dropped so callers never mistake a truncated list for a complete one.
 fn cap_mailboxes(mut all: Vec<MailboxInfo>, max: usize) -> (Vec<MailboxInfo>, usize, bool) {
@@ -5270,8 +5303,8 @@ mod tests {
         build_search_query, cap_mailboxes, encode_raw_source_base64, escape_imap_quoted,
         mailbox_in_scope, normalize_thread_message_id, partition_round_robin, read_attachment_file,
         sanitize_attachment_filename, select_attachment, sort_newest_first,
-        validate_email_no_wrapper_leak, validate_flag, validate_mailbox, validate_search_input,
-        validate_search_text,
+        validate_email_no_wrapper_leak, validate_flag, validate_mailbox, validate_output_dir,
+        validate_search_input, validate_search_text,
     };
     use crate::imap::is_sent_folder_name;
     use crate::mime::ExtractedAttachment;
@@ -5284,6 +5317,13 @@ mod tests {
             part_id: part_id.to_owned(),
             bytes: Vec::new(),
         }
+    }
+
+    #[test]
+    fn output_dir_must_be_absolute_without_parent_components() {
+        assert!(validate_output_dir("/tmp/mail").is_ok());
+        assert!(validate_output_dir("relative/dir").is_err());
+        assert!(validate_output_dir("/tmp/../etc").is_err());
     }
 
     #[test]

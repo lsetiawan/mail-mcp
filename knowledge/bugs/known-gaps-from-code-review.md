@@ -12,23 +12,23 @@ Found by read-only review on 2026-11-30. Items marked **confirmed** were checked
 ## Deviations from AGENTS.md
 
 - **fixed** `unwrap()` in production: `src/smtp.rs` attachment content-type fallback parses a constant (cannot fail) and `src/server.rs` `parse_bulk_message_ids` unwraps `mailbox` and `uidvalidity` (now returns `InvalidInput` instead).
-- **confirmed** hardcoded timeouts: the OAuth2 refresh request uses a 30 s timeout and the retry sleeps 1 s (`src/oauth2.rs`); EWS requests use 30 s (`src/ews.rs`), against the rule to reuse configured timeouts.
+- **fixed** hardcoded timeouts: OAuth2 refresh and EWS requests now use the configured `MAIL_IMAP_SOCKET_TIMEOUT_MS` via `TokenManager::with_http_timeout` (default 300 s, was 30 s). The 1 s retry backoff is intentional and unchanged. Graph (`src/graph.rs`) still has fixed 15/30/120 s timeouts and is **open**.
 - **fixed** attachment extraction is not failure-tolerant: an undecodable part now gets skipped in `collect_attachments` instead of aborting (`src/mime.rs`).
 
 ## Behavior that can surprise callers
 
-- **confirmed** EWS and Graph `draft_send` report `saved_to_sent` and `draft_removed` as constant `true`.
-- **confirmed** `imap_get_attachment` accepts any `output_dir` with no confinement (only the filename is sanitized); `MAIL_ATTACHMENT_DOWNLOAD_DIR` is not validated.
+- **by design** EWS and Graph `draft_send` report `saved_to_sent` and `draft_removed` as `true` without checking: EWS `SendItem` is sent with `SaveItemToFolder` to `sentitems`, and Graph `/send` moves the draft to Sent Items, so success of the call implies both.
+- **partly fixed** `imap_get_attachment` now rejects a relative `output_dir` or one containing `..`. An absolute path anywhere is still accepted (no confinement to a base directory) and `MAIL_ATTACHMENT_DOWNLOAD_DIR` is not validated.
 - **fixed** the update check compares versions as strings (`latest > current`), so `0.10.0` sorted below `0.9.0`; now compared numerically (`is_newer_version`).
 - **fixed** any EXAMINE or SELECT failure, including network errors, became `NotFound`; now only a server NO/BAD reply is `NotFound`, other failures are `Internal`.
-- **confirmed** direct EWS sends drop attachments (documented in code; drafts support them).
+- **open (feature)** `ews_send_message` has no attachment input, so direct EWS sends carry none; EWS drafts support attachments.
 - **fixed** `scripts/test-greenmail-mcp-inspector.sh` ran `target/debug/mail-imap-mcp-rs`, a binary name from before the rename; now `target/debug/mail-mcp`.
-- **reported** `CursorStore::update_offset` skips the expiry check, so an expired but not yet purged cursor can be revived.
-- **reported** OAuth2 refresh has no single-flight: concurrent callers can refresh the same account at once, which matters with rotating refresh tokens.
-- **reported** Graph sendMail inlines every attachment regardless of size; the Graph OData filter and EWS folder and item ids are interpolated without escaping.
-- **reported** `imap_copy_message` doc comment on `uid_copy` is stale, and the `src/server.rs` header says 19 tools (there are about 37).
-- **reported** Graph `handle_response` has no 404 mapping, so a failed draft send reads as a sendMail failure.
-- **reported** `parse_message_id` absorbs a colon in `account_id` into the mailbox name and does not check an empty account id.
+- **fixed** `CursorStore::update_offset` skipped the expiry check; it now purges expired cursors first.
+- **fixed** OAuth2 refresh had no single-flight; `get_access_token` now serializes refreshes behind a lock and rechecks the cache.
+- **partly fixed** the Graph OData filter is now quote-escaped and percent-encoded. EWS item ids are already XML-escaped; EWS folder ids are interpolated raw but only after matching known distinguished names or a caller id (not checked). Graph sendMail still inlines every attachment regardless of size (open).
+- **fixed** stale `uid_copy` doc comment and the `src/server.rs` header tool count.
+- **fixed** Graph `handle_response` now maps 404 to `NotFound`.
+- **partly fixed** an empty `account_id` is now rejected by `MessageId::parse`. A colon in `account_id` is still absorbed into the mailbox, but `validate_account_id` forbids colons in configured ids.
 
 ## Source
 

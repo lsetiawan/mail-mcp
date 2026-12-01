@@ -415,6 +415,7 @@ fn token_manager(
         .clone()
         .map(|path| Arc::new(TokenStore::new(path)));
     TokenManager::new(configs, kind, store)
+        .with_http_timeout(std::time::Duration::from_millis(server.socket_timeout_ms))
 }
 
 async fn test_imap(server: &ServerConfig, account: &crate::config::AccountConfig) -> AppResult<()> {
