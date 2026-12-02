@@ -1,0 +1,43 @@
+schema_version: 1
+
+# Builds mail-mcp from this checkout. Keep `version` equal to the version in
+# Cargo.toml; the package test below fails when they differ.
+context:
+  name: mail-mcp
+  version: "0.7.3"
+
+package:
+  name: ${{ name }}
+  version: ${{ version }}
+
+source:
+  path: ..
+
+build:
+  number: 0
+  script:
+    - cargo-bundle-licenses --format yaml --output THIRDPARTY.yml
+    - cargo install --locked --no-track --bins --root ${{ PREFIX }} --path .
+
+requirements:
+  build:
+    - ${{ compiler('rust') }}
+    - ${{ stdlib('c') }}
+    - cargo-bundle-licenses
+
+tests:
+  - script:
+      - mail-mcp --version | grep -F "${{ version }}"
+      - mail-mcp --help
+  - package_contents:
+      bin:
+        - mail-mcp
+
+about:
+  homepage: https://mail-mcp.tecnologicachile.cl/
+  repository: https://github.com/lsetiawan/mail-mcp
+  summary: Email MCP server for AI agents over IMAP, SMTP, Microsoft Graph and EWS
+  license: MIT
+  license_file:
+    - LICENSE
+    - THIRDPARTY.yml
