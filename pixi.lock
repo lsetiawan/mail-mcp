@@ -12,7 +12,24 @@ environments:
     packages:
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/okf-agent-memory-0.9.1-h61bdcc0_0.conda
+  package:
+    channels:
+    - url: https://conda.anaconda.org/conda-forge/
+    packages:
+      osx-arm64:
+      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/libcxx-23.1.6-hc645fd0_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/rattler-build-0.81.0-h2ace698_0.conda
 packages:
+- conda: https://conda.anaconda.org/conda-forge/osx-arm64/libcxx-23.1.6-hc645fd0_0.conda
+  sha256: 822b2a88313977594230b7be745324e4c50293a35cf9244bb19ecc9c2c385288
+  md5: fcd64d8eae3a3e5a5883da0f7602832e
+  depends:
+  - __osx >=11.0
+  license: Apache-2.0 WITH LLVM-exception
+  license_family: Apache
+  run_exports: {}
+  size: 566632
+  timestamp: 1794983965400
 - conda: https://conda.anaconda.org/conda-forge/osx-arm64/okf-agent-memory-0.9.1-h61bdcc0_0.conda
   sha256: 4d6c9420e430d6151bee69f4aff3738ac7422d1e34a58265e4b4d7b416814807
   md5: 3c8bd33cc01b7c048d54c50b4d1938b3
@@ -24,3 +41,16 @@ packages:
   run_exports: {}
   size: 3153683
   timestamp: 1795948378654
+- conda: https://conda.anaconda.org/conda-forge/osx-arm64/rattler-build-0.81.0-h2ace698_0.conda
+  sha256: fcb9d6f135d0798b44a907353400bd47744d73f028c78667d4c9aaebf5e66626
+  md5: 32c7aa5db55bece884704656a8db972f
+  depends:
+  - __osx >=11.0
+  - libcxx >=21
+  constrains:
+  - __osx >=11.0
+  license: BSD-3-Clause
+  license_family: BSD
+  run_exports: {}
+  size: 20439000
+  timestamp: 1795256863250

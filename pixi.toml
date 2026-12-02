@@ -8,3 +8,12 @@ version = "0.1.0"
 
 [dependencies]
 okf-agent-memory = ">=0.9.1,<0.10"
+
+[feature.package.dependencies]
+rattler-build = ">=0.81,<0.82"
+
+[feature.package.tasks]
+build-conda = { cmd = "rattler-build build --recipe recipe/recipe.yaml --output-dir output", description = "Build the mail-mcp conda package into output/" }
+
+[environments]
+package = { features = ["package"], no-default-feature = true }

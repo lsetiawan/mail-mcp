@@ -35,6 +35,9 @@
 .dev.vars*
 !.dev.vars.example
 !.env.example
+# rattler-build output
+/output/
+
 # pixi environments
 .pixi/*
 !.pixi/config.toml
